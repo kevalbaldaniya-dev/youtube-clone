@@ -1,0 +1,33 @@
+import { createApp } from './app.js';
+import { connectDB } from './config/db.js';
+import { env } from './config/env.js';
+
+const startServer = async () => {
+  // Connect to MongoDB
+  await connectDB();
+
+  const app = createApp();
+  const PORT = parseInt(env.PORT, 10) || 5000;
+
+  const server = app.listen(PORT, () => {
+    console.log(`[FrameDeck Backend] Architecture running on http://localhost:${PORT}`);
+    console.log(`[Environment] ${env.NODE_ENV}`);
+  });
+
+  // Graceful shutdown
+  const shutdown = async (signal) => {
+    console.log(`\n[FrameDeck Backend] Received ${signal}. Closing gracefully...`);
+    server.close(() => {
+      console.log('[FrameDeck Backend] HTTP server closed.');
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+};
+
+startServer().catch((err) => {
+  console.error('[FrameDeck Backend] Fatal bootstrap error:', err);
+  process.exit(1);
+});
