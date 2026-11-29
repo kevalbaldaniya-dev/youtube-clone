@@ -36,7 +36,7 @@
   body {
     background-color: var(--canvas);
     color: var(--text-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     transition: background-color 0.3s ease, color 0.3s ease;
   }

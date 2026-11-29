@@ -17,57 +17,57 @@ export function TopBar() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="border-b border-[#232B3E] bg-[#090B10]/95 backdrop-blur-md sticky top-0 z-40">
-      <div className="h-14 md:h-16 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
+    <header className="border-b border-[#232B3E] bg-[#090B10]/95 backdrop-blur-md sticky top-0 z-40 shadow-sm">
+      <div className="h-14 md:h-20 lg:h-24 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Left: Mobile Brand + "Built by Keval Baldaniya" (visible on all devices) */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink-0">
           <Link to="/" className="flex items-center gap-2 md:hidden flex-shrink-0">
             <div className="w-8 h-8 rounded-lg bg-[#F59E0B] flex items-center justify-center text-black font-black">
               <Film className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <span className="font-extrabold text-sm text-[#F4F6FA] hidden xs:inline sm:inline">
+            <span className="font-extrabold text-sm text-[#F4F6FA] hidden sm:inline">
               FrameDeck
             </span>
           </Link>
 
-          <div className="flex items-center text-[11px] sm:text-xs text-[#9CA6B8] whitespace-nowrap select-none truncate">
+          <div className="flex items-center text-[11px] sm:text-xs lg:text-sm text-[#9CA6B8] whitespace-nowrap select-none truncate">
             <span>
               Built by <span className="font-semibold text-[#F59E0B]">Keval Baldaniya</span>
             </span>
           </div>
         </div>
 
-        {/* Center: Search Bar (desktop & tablet md+) */}
-        <div className="hidden md:block flex-1 max-w-2xl mx-auto">
+        {/* Center: Search Bar (desktop, laptop, TV md+) */}
+        <div className="hidden md:block flex-1 max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto">
           <SearchBar />
         </div>
 
         {/* Right: Top right actions */}
-        <div className="flex items-center gap-1 sm:gap-3 flex-shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 lg:gap-3 flex-shrink-0">
           {/* Dark/Light mode toggle */}
           <button
             onClick={toggleTheme}
-            className="p-2 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors"
+            className="p-2 lg:p-2.5 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors"
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
           >
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            {theme === 'dark' ? <Sun className="w-5 h-5 lg:w-6 lg:h-6" /> : <Moon className="w-5 h-5 lg:w-6 lg:h-6" />}
           </button>
 
           {/* Notifications Icon & Popover */}
           <div className="relative">
             <button
               onClick={toggleNotifications}
-              className="p-2 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors relative"
+              className="p-2 lg:p-2.5 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors relative"
               title="Notifications"
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-5 h-5 lg:w-6 lg:h-6" />
               {unreadCount > 0 && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F59E0B]" />
               )}
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 top-12 w-[calc(100vw-2rem)] sm:w-80 bg-[#11151F] border border-[#232B3E] rounded-xl shadow-2xl py-3 z-50 animate-fadeIn">
+              <div className="absolute right-0 top-12 lg:top-14 w-[calc(100vw-2rem)] sm:w-80 bg-[#11151F] border border-[#232B3E] rounded-xl shadow-2xl py-3 z-50 animate-fadeIn">
                 <div className="flex items-center justify-between px-4 pb-2 border-b border-[#232B3E]">
                   <h4 className="text-xs font-bold text-[#F4F6FA] uppercase tracking-wider">
                     Notifications
@@ -107,10 +107,10 @@ export function TopBar() {
           {/* Settings link */}
           <Link
             to="/settings"
-            className="p-2 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors"
+            className="p-2 lg:p-2.5 text-[#9CA6B8] hover:text-[#F4F6FA] hover:bg-[#181E2C] rounded-lg transition-colors"
             title="Settings & Preferences"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-5 h-5 lg:w-6 lg:h-6" />
           </Link>
         </div>
       </div>
