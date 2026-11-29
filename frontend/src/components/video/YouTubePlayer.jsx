@@ -14,9 +14,10 @@ export function YouTubePlayer({
   const containerRef = useRef(null);
   const playerRef = useRef(null);
   const syncIntervalRef = useRef(null);
+  const wasPlayingRef = useRef(false);
   const [playerError, setPlayerError] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const { autoplay, playbackSpeed } = useUiStore();
+  const { autoplay, backgroundPlay, playbackSpeed } = useUiStore();
 
   // Throttled progress sync with complete video metadata (title, thumbnail, channel)
   const recordProgress = useCallback(
@@ -44,6 +45,86 @@ export function YouTubePlayer({
     },
     [videoId, videoData]
   );
+
+  // Media Session API for lock-screen / notification-shade controls
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !videoId) return;
+
+    const thumbnail = videoData?.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    navigator.mediaSession.metadata = new window.MediaMetadata({
+      title: videoData?.title || 'FrameDeck Video',
+      artist: videoData?.channelTitle || 'YouTube Creator',
+      album: 'FrameDeck',
+      artwork: [
+        { src: thumbnail, sizes: '480x360', type: 'image/jpeg' },
+      ],
+    });
+
+    const safeAction = (action, handler) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch {
+        // Action not supported in this browser
+      }
+    };
+
+    safeAction('play', () => {
+      playerRef.current?.playVideo?.();
+    });
+    safeAction('pause', () => {
+      wasPlayingRef.current = false;
+      playerRef.current?.pauseVideo?.();
+    });
+    safeAction('seekbackward', (details) => {
+      const player = playerRef.current;
+      if (player?.getCurrentTime && player?.seekTo) {
+        const offset = details?.seekOffset || 10;
+        player.seekTo(Math.max(0, player.getCurrentTime() - offset), true);
+      }
+    });
+    safeAction('seekforward', (details) => {
+      const player = playerRef.current;
+      if (player?.getCurrentTime && player?.seekTo) {
+        const offset = details?.seekOffset || 10;
+        player.seekTo(player.getCurrentTime() + offset, true);
+      }
+    });
+    safeAction('seekto', (details) => {
+      const player = playerRef.current;
+      if (player?.seekTo && typeof details?.seekTime === 'number') {
+        player.seekTo(details.seekTime, true);
+      }
+    });
+
+    return () => {
+      ['play', 'pause', 'seekbackward', 'seekforward', 'seekto'].forEach((action) => {
+        safeAction(action, null);
+      });
+    };
+  }, [videoId, videoData]);
+
+  // Keep playback active when switching tabs/apps or locking screen if Background Play is enabled
+  useEffect(() => {
+    if (!backgroundPlay) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && wasPlayingRef.current) {
+        setTimeout(() => {
+          try {
+            const state = playerRef.current?.getPlayerState?.();
+            if (state !== window.YT?.PlayerState?.PLAYING && wasPlayingRef.current) {
+              playerRef.current?.playVideo?.();
+            }
+          } catch {}
+        }, 150);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [backgroundPlay]);
 
   // Initialize official IFrame API
   useEffect(() => {
@@ -74,6 +155,7 @@ export function YouTubePlayer({
             autoplay: autoplay ? 1 : 0,
             controls: 1,
             modestbranding: 1,
+            playsinline: 1,
             rel: 0,
             start: Math.floor(initialTime),
             enablejsapi: 1,
@@ -89,6 +171,10 @@ export function YouTubePlayer({
               // 1: PLAYING, 2: PAUSED, 0: ENDED
               if (event.data === window.YT.PlayerState.PLAYING) {
                 setIsPlaying(true);
+                wasPlayingRef.current = true;
+                if ('mediaSession' in navigator) {
+                  navigator.mediaSession.playbackState = 'playing';
+                }
                 // Start sync interval every 5 seconds
                 clearInterval(syncIntervalRef.current);
                 syncIntervalRef.current = setInterval(() => {
@@ -102,6 +188,10 @@ export function YouTubePlayer({
                 setIsPlaying(false);
                 clearInterval(syncIntervalRef.current);
                 if (event.data === window.YT.PlayerState.ENDED) {
+                  wasPlayingRef.current = false;
+                  if ('mediaSession' in navigator) {
+                    navigator.mediaSession.playbackState = 'none';
+                  }
                   if (playerRef.current && playerRef.current.getDuration) {
                     recordProgress(
                       playerRef.current.getDuration(),
@@ -111,6 +201,13 @@ export function YouTubePlayer({
                   }
                   if (onEnded) onEnded();
                 } else if (event.data === window.YT.PlayerState.PAUSED) {
+                  // Only clear wasPlayingRef if the user paused while the page is visible
+                  if (!document.hidden) {
+                    wasPlayingRef.current = false;
+                  }
+                  if ('mediaSession' in navigator) {
+                    navigator.mediaSession.playbackState = 'paused';
+                  }
                   if (playerRef.current && playerRef.current.getCurrentTime) {
                     recordProgress(
                       playerRef.current.getCurrentTime(),

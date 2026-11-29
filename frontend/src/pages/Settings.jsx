@@ -8,6 +8,8 @@ export function Settings() {
     setTheme,
     autoplay,
     setAutoplay,
+    backgroundPlay,
+    setBackgroundPlay,
     playbackSpeed,
     setPlaybackSpeed,
     qualityPreference,
@@ -104,6 +106,21 @@ export function Settings() {
               type="checkbox"
               checked={autoplay}
               onChange={(e) => setAutoplay(e.target.checked)}
+              className="w-5 h-5 rounded border-[#232B3E] text-[#F59E0B] focus:ring-[#F59E0B]"
+            />
+          </div>
+
+          <div className="flex items-center justify-between pb-4 border-b border-[#232B3E]">
+            <div>
+              <h4 className="text-sm font-bold text-[#F4F6FA]">Background Play</h4>
+              <p className="text-xs text-[#9CA6B8]">
+                Keep audio playing and show lock-screen/media controls when switching apps or turning off the screen.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={backgroundPlay}
+              onChange={(e) => setBackgroundPlay(e.target.checked)}
               className="w-5 h-5 rounded border-[#232B3E] text-[#F59E0B] focus:ring-[#F59E0B]"
             />
           </div>

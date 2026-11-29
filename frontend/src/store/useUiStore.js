@@ -74,6 +74,8 @@ export const useUiStore = create(
       // Player Settings
       autoplay: true,
       setAutoplay: (autoplay) => set({ autoplay }),
+      backgroundPlay: true,
+      setBackgroundPlay: (backgroundPlay) => set({ backgroundPlay }),
       playbackSpeed: 1,
       setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
       qualityPreference: 'auto',
@@ -89,6 +91,7 @@ export const useUiStore = create(
         recentSearches: state.recentSearches,
         theme: state.theme,
         autoplay: state.autoplay,
+        backgroundPlay: state.backgroundPlay,
         playbackSpeed: state.playbackSpeed,
         qualityPreference: state.qualityPreference,
       }),
