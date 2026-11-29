@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, SlidersHorizontal, Clock, ArrowRight } from 'lucide-react';
+import { Search, X, SlidersHorizontal, Clock } from 'lucide-react';
 import { useUiStore } from '@/store/useUiStore';
 import { useHotkey } from '@/hooks/useHotkey';
 
 export function SearchBar({ onOpenFilter }) {
-  const [query, setQuery] = useState('');
+  const [hasQuery, setHasQuery] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const inputRef = useRef(null);
   const containerRef = useRef(null);
@@ -14,10 +14,12 @@ export function SearchBar({ onOpenFilter }) {
   const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
     useUiStore();
 
-  // Focus shortcut: '/'
+  // Focus shortcut: '/' (only focus the currently visible SearchBar)
   useHotkey('/', (e) => {
-    e.preventDefault();
-    inputRef.current?.focus();
+    if (inputRef.current && inputRef.current.offsetParent !== null) {
+      e.preventDefault();
+      inputRef.current.focus();
+    }
   });
 
   // Handle outside click
@@ -32,7 +34,8 @@ export function SearchBar({ onOpenFilter }) {
   }, []);
 
   const handleSearch = (searchTerm) => {
-    const term = (searchTerm !== undefined ? searchTerm : query).trim();
+    const raw = searchTerm !== undefined ? searchTerm : (inputRef.current?.value || '');
+    const term = raw.trim();
     if (!term) return;
     addRecentSearch(term);
     setIsOpen(false);
@@ -58,22 +61,34 @@ export function SearchBar({ onOpenFilter }) {
         <input
           ref={inputRef}
           type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          dir="ltr"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue=""
+          onInput={(e) => setHasQuery(e.currentTarget.value.length > 0)}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search titles, directors, aesthetics (Press '/' to focus)..."
-          className="w-full bg-[#11151F] border border-[#232B3E] hover:border-[#333F56] focus:border-[#F59E0B] focus:ring-1 focus:ring-[#F59E0B] rounded-xl pl-10 pr-20 py-2.5 text-sm text-[#F4F6FA] placeholder-[#9CA6B8]/60 transition-all outline-none"
+          placeholder="Search videos, channels (Press '/' to focus)..."
+          className="w-full bg-[#11151F] border border-[#232B3E] hover:border-[#333F56] focus:border-[#F59E0B] focus:ring-1 focus:ring-[#F59E0B] rounded-xl pl-10 pr-14 sm:pr-20 py-2 sm:py-2.5 text-sm text-[#F4F6FA] placeholder-[#9CA6B8]/60 transition-all outline-none text-left"
         />
 
         <div className="absolute right-2 flex items-center gap-1">
-          {query && (
+          {hasQuery && (
             <button
+              type="button"
               onClick={() => {
-                setQuery('');
+                if (inputRef.current) {
+                  inputRef.current.value = '';
+                }
+                setHasQuery(false);
                 inputRef.current?.focus();
               }}
               className="p-1 text-[#9CA6B8] hover:text-[#F4F6FA] rounded-md transition-colors"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
@@ -81,6 +96,7 @@ export function SearchBar({ onOpenFilter }) {
 
           {onOpenFilter && (
             <button
+              type="button"
               onClick={onOpenFilter}
               className="p-1.5 text-[#9CA6B8] hover:text-[#F59E0B] rounded-lg hover:bg-[#181E2C] transition-colors"
               title="Search Filters"
@@ -97,6 +113,7 @@ export function SearchBar({ onOpenFilter }) {
           <div className="flex items-center justify-between px-4 py-1.5 text-xs font-semibold text-[#9CA6B8] border-b border-[#232B3E]/60 uppercase tracking-wider">
             <span>Recent Searches</span>
             <button
+              type="button"
               onClick={clearRecentSearches}
               className="text-[#9CA6B8] hover:text-rose-400 normal-case font-normal transition-colors"
             >
@@ -104,26 +121,30 @@ export function SearchBar({ onOpenFilter }) {
             </button>
           </div>
 
-          <div className="py-1">
+          <div className="py-1 max-h-64 overflow-y-auto">
             {recentSearches.map((item, index) => (
               <div
                 key={index}
                 className="flex items-center justify-between px-4 py-2 hover:bg-[#181E2C] transition-colors cursor-pointer group"
                 onClick={() => {
-                  setQuery(item);
+                  if (inputRef.current) {
+                    inputRef.current.value = item;
+                  }
+                  setHasQuery(true);
                   handleSearch(item);
                 }}
               >
-                <div className="flex items-center gap-2.5 text-sm text-[#F4F6FA]">
-                  <Clock className="w-4 h-4 text-[#9CA6B8] group-hover:text-[#F59E0B] transition-colors" />
-                  <span>{item}</span>
+                <div className="flex items-center gap-2.5 text-sm text-[#F4F6FA] min-w-0">
+                  <Clock className="w-4 h-4 flex-shrink-0 text-[#9CA6B8] group-hover:text-[#F59E0B] transition-colors" />
+                  <span className="truncate">{item}</span>
                 </div>
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     removeRecentSearch(item);
                   }}
-                  className="text-[#9CA6B8] hover:text-rose-400 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="text-[#9CA6B8] hover:text-rose-400 p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
