@@ -1,12 +1,10 @@
-import { createApp } from './app.js';
+import app from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
 
 const startServer = async () => {
-  // Connect to MongoDB
   await connectDB();
 
-  const app = createApp();
   const PORT = parseInt(env.PORT, 10) || 5000;
 
   const server = app.listen(PORT, () => {
@@ -27,7 +25,12 @@ const startServer = async () => {
   process.on('SIGINT', () => shutdown('SIGINT'));
 };
 
-startServer().catch((err) => {
-  console.error('[FrameDeck Backend] Fatal bootstrap error:', err);
-  process.exit(1);
-});
+// Only bind a port when running outside Vercel serverless
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('[FrameDeck Backend] Fatal bootstrap error:', err);
+    process.exit(1);
+  });
+}
+
+export default app;

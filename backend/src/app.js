@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 // Route imports
@@ -22,12 +23,16 @@ export const createApp = () => {
     })
   );
 
-  // CORS configuration
-  const allowedOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim());
+  // CORS configuration (supports local dev, configured origins, and Vercel deployments)
+  const allowedOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean);
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (
+          !origin ||
+          allowedOrigins.includes(origin) ||
+          origin.endsWith('.vercel.app')
+        ) {
           callback(null, true);
         } else {
           callback(new Error(`Origin ${origin} not allowed by CORS`));
@@ -42,6 +47,14 @@ export const createApp = () => {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
+
+  // Ensure MongoDB connection is initialized in serverless environments
+  app.use(async (req, res, next) => {
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
+    next();
+  });
 
   // Health check endpoint
   app.get('/api/v1/health', (req, res) => {
@@ -72,3 +85,6 @@ export const createApp = () => {
 
   return app;
 };
+
+const app = createApp();
+export default app;

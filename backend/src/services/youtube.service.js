@@ -1,4 +1,5 @@
 import axios from 'axios';
+import mongoose from 'mongoose';
 import { youtubeConfig } from '../config/youtube.js';
 import { ApiQuotaLog } from '../models/ApiQuotaLog.model.js';
 import { AppError } from '../utils/AppError.js';
@@ -14,6 +15,10 @@ class YouTubeService {
   }
 
   async trackQuota(endpoint, cost) {
+    if (mongoose.connection.readyState !== 1) {
+      return;
+    }
+
     try {
       const today = this.getTodayDateString();
       const existing = await ApiQuotaLog.findOne({ date: today }).sort({ createdAt: -1 });
