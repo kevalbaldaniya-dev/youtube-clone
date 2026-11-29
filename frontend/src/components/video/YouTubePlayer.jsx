@@ -18,7 +18,10 @@ export function YouTubePlayer({
   const [playerError, setPlayerError] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const { autoplay, backgroundPlay, playbackSpeed } = useUiStore();
+  const callbacksRef = useRef({ onEnded, onErrorFallback });
+  callbacksRef.current = { onEnded, onErrorFallback };
 
+  const recordProgressRef = useRef(null);
   // Throttled progress sync with complete video metadata (title, thumbnail, channel)
   const recordProgress = useCallback(
     async (currentTime, duration, completed = false) => {
@@ -45,6 +48,7 @@ export function YouTubePlayer({
     },
     [videoId, videoData]
   );
+  recordProgressRef.current = recordProgress;
 
   // Media Session API for lock-screen / notification-shade controls
   useEffect(() => {
@@ -181,7 +185,7 @@ export function YouTubePlayer({
                   if (playerRef.current && playerRef.current.getCurrentTime) {
                     const curr = playerRef.current.getCurrentTime();
                     const dur = playerRef.current.getDuration();
-                    recordProgress(curr, dur, false);
+                    recordProgressRef.current?.(curr, dur, false);
                   }
                 }, 5000);
               } else {
@@ -193,13 +197,13 @@ export function YouTubePlayer({
                     navigator.mediaSession.playbackState = 'none';
                   }
                   if (playerRef.current && playerRef.current.getDuration) {
-                    recordProgress(
+                    recordProgressRef.current?.(
                       playerRef.current.getDuration(),
                       playerRef.current.getDuration(),
                       true
                     );
                   }
-                  if (onEnded) onEnded();
+                  callbacksRef.current.onEnded?.();
                 } else if (event.data === window.YT.PlayerState.PAUSED) {
                   // Only clear wasPlayingRef if the user paused while the page is visible
                   if (!document.hidden) {
@@ -209,7 +213,7 @@ export function YouTubePlayer({
                     navigator.mediaSession.playbackState = 'paused';
                   }
                   if (playerRef.current && playerRef.current.getCurrentTime) {
-                    recordProgress(
+                    recordProgressRef.current?.(
                       playerRef.current.getCurrentTime(),
                       playerRef.current.getDuration(),
                       false
@@ -229,7 +233,7 @@ export function YouTubePlayer({
                     ? 'Embedding restricted by owner. You can watch this cinema cut directly on YouTube.'
                     : 'This video is private, removed, or unavailable.',
               });
-              if (onErrorFallback) onErrorFallback(code);
+              callbacksRef.current.onErrorFallback?.(code);
             },
           },
         });
@@ -252,7 +256,7 @@ export function YouTubePlayer({
         } catch (e) {}
       }
     };
-  }, [videoId, autoplay, playbackSpeed, initialTime, recordProgress, onEnded, onErrorFallback]);
+  }, [videoId]);
 
   if (playerError) {
     return (
