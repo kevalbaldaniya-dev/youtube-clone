@@ -60,10 +60,18 @@ export function SearchBar({ onOpenFilter }) {
     }
   };
 
-  const toggleVoiceSearch = () => {
+  const toggleVoiceSearch = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      toast({
+        message: 'Voice search requires a secure HTTPS connection.',
+        type: 'error',
+      });
       return;
     }
 
@@ -76,6 +84,21 @@ export function SearchBar({ onOpenFilter }) {
         type: 'error',
       });
       return;
+    }
+
+    // Explicitly request microphone permission first so browsers prompt cleanly
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch (permErr) {
+        toast({
+          message:
+            'Microphone access was blocked. Please allow microphone permission in your browser site settings.',
+          type: 'error',
+        });
+        return;
+      }
     }
 
     const recognition = new SpeechRecognition();
@@ -109,7 +132,13 @@ export function SearchBar({ onOpenFilter }) {
 
     recognition.onerror = (event) => {
       setIsListening(false);
-      if (event.error !== 'aborted' && event.error !== 'no-speech') {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        toast({
+          message:
+            'Microphone access is not allowed. Please enable microphone permission in your browser settings.',
+          type: 'error',
+        });
+      } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
         toast({
           message: `Voice search error: ${event.error}`,
           type: 'error',
